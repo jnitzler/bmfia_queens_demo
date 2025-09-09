@@ -1,4 +1,5 @@
 output
-external_models
+external_models/darcy
+external_models/darcy_adjoint
 *.log
 bmfia/__pycache__

@@ -1,0 +1,13 @@
+{
+  "File input and output": {
+    "Numpy input file path": "{{ numpy_input_path }}",
+    "Output file prefix": "{{ output_dir }}"
+  },
+  "Mesh and geometry parameters": {
+    "Number of refinements": 5
+  },
+  "Finite element parameters": {
+    "Pressure polynomial degree": 1
+  },
+  "Model choice": "LFb"
+}

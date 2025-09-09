@@ -2,8 +2,7 @@
 
 import numpy as np
 from queens.distributions._distribution import Continuous
-from scipy.special import gamma  # pylint:disable=no-name-in-module
-from scipy.special import digamma, gammainc, gammaln, polygamma
+from scipy.special import digamma, gammaln, polygamma
 
 
 class MeanFieldGeneralizedGammaDistribution(Continuous):

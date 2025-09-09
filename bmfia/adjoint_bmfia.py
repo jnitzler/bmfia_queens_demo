@@ -41,6 +41,7 @@ class AdjointBMFIA(Adjoint):
             # Use os.makedirs to create the subdirectory if it does not exist
             # The exist_ok=True parameter prevents an error if the directory already exists
             os.makedirs(os.path.dirname(adjoint_file_path), exist_ok=True)
+
             if len(grad_objective.shape) == 3:
 
                 grad_objective = np.rot90(grad_objective, k=-1, axes=[0, 1])  # was k=-1

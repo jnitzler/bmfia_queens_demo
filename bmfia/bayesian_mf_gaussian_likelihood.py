@@ -18,6 +18,7 @@ from bmfia.mean_field_generalized_gamma import MeanFieldGeneralizedGammaDistribu
 
 _logger = logging.getLogger(__name__)
 
+
 VALID_NOISE_TYPES = {"em_gamma": "dummy", "fixed_variance": "dummy"}
 
 
@@ -99,13 +100,7 @@ class BMFGaussianModel(Likelihood):
         self.noise_var = noise_variance
         self.num_refinement_samples = num_refinement_samples
         self.likelihood_evals_for_refinement = likelihood_evals_for_refinement
-        self.variational_distribution = (
-            None  # TODO: this is a hack atm and not very nice
-        )
-        self.variational_params = None  # TODO: this is a hack atm and not very nice
-        self.parameters_mean = None  # TODO: this is a hack atm and not very nice
         self.spatial_dim = len(self.coord_labels)
-        self.initial_tau_param = None
 
         # ------- now define stuff for the sub inverse problem wrt tau
         self.posterior_samples_tau = None
@@ -134,9 +129,9 @@ class BMFGaussianModel(Likelihood):
         random_seed = 1
         max_feval = 2500
         max_iteration = 2500
-        learning_rate = 0.05
-        rel_l1_change_threshold = 1e-7
-        rel_l2_change_threshold = 1e-7
+        learning_rate = 0.02
+        rel_l1_change_threshold = 1e-9
+        rel_l2_change_threshold = 1e-9
         stochastic_optimizer = Adam(
             learning_rate,
             "max",
@@ -260,7 +255,7 @@ class BMFGaussianModel(Likelihood):
         return mf_log_likelihood
 
     def partial_grad_evaluate(
-        self, forward_model_input, forward_model_output, forward_model_features
+        self, _forward_model_input, forward_model_output, forward_model_features
     ):
         """Implement the partial derivative of the evaluate method.
 
@@ -323,7 +318,7 @@ class BMFGaussianModel(Likelihood):
     def build_approximation(
         path_trainings_data,
         approx,
-        coord_labels,
+        _coord_labels,
         coords_mat,
     ):
         """Construct the probabilistic surrogate / mapping.
@@ -487,7 +482,6 @@ class PrecisionLikDummy:
 
     def __init__(self, normal_distribution, spatial_dim):
         """Initialize the dummy precision likelihood model."""
-        self.parameters_mean = None  # just a dummy value
         self.variational_distribution = None  # can stay empty is just a hack
         self.variational_params = None  # can stay empty is just a hack
         self.m_f = None

@@ -129,8 +129,13 @@ class SparseNormalVariational(Variational):
                                      default is selected
         """
         # all parameters first 0 -> mean 0 and covariance 0 but variance 1
-        variational_parameters = np.zeros(self.n_parameters)
-        variational_parameters[: self.dimension] = 1.0  # now set mean to 0
+        mean_params = np.ones(self.dimension)
+        cov_params = np.ones(self.dimension) * 0.1
+
+        variational_parameters = self.construct_variational_parameters(
+            mean_params, cov_params
+        )
+
         return variational_parameters
 
     def construct_variational_parameters(

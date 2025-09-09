@@ -62,7 +62,7 @@ from queens.main import run_iterator
 from queens.models.simulation import Simulation as SimulationModel
 from queens.parameters import Parameters
 from queens.iterators.reparameteriztion_based_variational import RPVI
-from queens.stochastic_optimizers.adam import Adam
+from queens.stochastic_optimizers.adamax import Adamax
 
 # import custom BMFIA modules that partially override QUEENS modules
 from bmfia.bmfia_iterator import BmfiaIterator
@@ -163,8 +163,8 @@ if __name__ == "__main__":
         "num_HF_eval": 220,
         "seed": 1,
         "num_hyper_params_steps": 20,
-        "delta_range": [5.0e-3, 1.0e-1],
-        "mean_range": [1.0, 1.0],
+        "delta_range": [1.0e-3, 1.0e-2],
+        "mean_range": [0.0, 1.0],
         "L": 1.0,
     }
 
@@ -220,7 +220,7 @@ if __name__ == "__main__":
         )
 
         ## finally run the BMFIA iterator (the initial training phase) / start the QUEENS run
-        #run_iterator(bmfia_iterator, global_settings=global_settings_initial)
+        run_iterator(bmfia_iterator, global_settings=global_settings_initial)
         print("Finished initial training phase of BMFIA.")
 
     # -------------------------------------------------------------------------------------------------------
@@ -236,7 +236,7 @@ if __name__ == "__main__":
         # here we only need the LF model
         local_scheduler_lf = LocalWFeatures(
             experiment_name,
-            num_jobs=6,
+            num_jobs=5,
             num_procs=1,
             restart_workers=False,
             verbose=True,
@@ -274,8 +274,11 @@ if __name__ == "__main__":
             [experimental_data[coordinate] for coordinate in coordinate_labels]
         ).T
         y_obs_vec = np.array(
-            [experimental_data[output_label] for output_label in output_labels]
-        ).T
+            [
+                np.array(experimental_data[output_label]).reshape(-1)
+                for output_label in output_labels
+            ]
+        )
         # we reshape the array such that it matches the the image that will
         # be handed to the CNN (here: 50 x 50 grid with 2 channels) in its order
         # this is currently a bit hacky an can be resolved in the future by
@@ -297,9 +300,9 @@ if __name__ == "__main__":
         mf_conditional_approx = GaussianCNN(
             num_epochs=5000,
             batch_size=64,
-            training_rate=0.002,
+            training_rate=0.004,
             optimizer_seed=42,
-            verbosity_on=False,
+            verbosity_on=True,
             nugget_std=1.0e-4,
             loss_plot_path_dir=output_dir_path_inference,
             cnn_grid_input=[
@@ -344,15 +347,15 @@ if __name__ == "__main__":
         )
         n_samples_per_iter = 5  # number of samples per iteration
         random_seed = 42
-        max_feval = 1000 
+        max_feval = 1500
 
         # Note: alternatively SGD gives good results
         # sometimes generalized better than the Adam optimizer
         # however SGD is less "forgiving" when it comes to the choice of learning rate
         # and requires more manual tuning"
         # for quick testing and playing around, Adam is more convenient
-        stochastic_optimizer = Adam( 
-            learning_rate=2.0e-2,
+        stochastic_optimizer = Adamax(
+            learning_rate=7.0e-3,
             optimization_type="max",
             rel_l1_change_threshold=1.0e-7,
             rel_l2_change_threshold=1.0e-7,
@@ -390,8 +393,9 @@ if __name__ == "__main__":
         run_iterator(rpvi_iterator, global_settings=global_settings_inference)
         print("Finished inference phase of BMFIA.")
 
-
-    # load results and visualize results
+    # ---------------------------------------------------------------------------
+    # ------ load results and visualize results ---------------------------------
+    # ---------------------------------------------------------------------------
     with open("output/inference_phase/bmfia_inference_phase.pickle", "rb") as f:
         results = pickle.load(f)
 
@@ -402,8 +406,34 @@ if __name__ == "__main__":
     ax.set_xlabel("Iteration")
     ax.set_ylabel("ELBO")
     ax.set_title("ELBO Convergence")
-    fig.savefig(output_dir_path_inference/"elbo_convergence.png")
+    fig.savefig(output_dir_path_inference / "elbo_convergence.png")
 
-    # TODO: posterior plots will be added in the near future
+    final_variational_params = results.get("final_variational_parameters")
 
+    # we calculate statistics via sampling to stay general (for a Gaussian the statistics
+    # are of course also available in closed form)
+    num_posterior_samples = 1000
+    posterior_samples = variational_distribution.draw(
+        final_variational_params, n_draws=num_posterior_samples
+    )
 
+    # calculate posterior mean and variance
+    posterior_mean = np.mean(posterior_samples, axis=0)
+    std_dev = np.std(posterior_samples, axis=0)
+
+    # write out mean and mean +/- std dev to numpy to run simulations with these
+    # values and visualize them, e.g., in Paraview
+    # note: we need to run these simulations one time on either the LF or HF grid
+    # because currently the field is only written out when a model is executed
+    # we here run the LFb model: we recommend to run the model for these inputs manually
+    # and then visualize the pvtu files in Paraview, selecting the k-field,
+    # (the permeability field) in the _random_field.pvtu as the field of interest.
+    np.save(output_dir_path_inference / "posterior_mean_field.npy", posterior_mean)
+    np.save(
+        output_dir_path_inference / "posterior_mean_plus_stddev_field.npy",
+        posterior_mean + std_dev,
+    )
+    np.save(
+        output_dir_path_inference / "posterior_mean_minus_stddev_field.npy",
+        posterior_mean - std_dev,
+    )

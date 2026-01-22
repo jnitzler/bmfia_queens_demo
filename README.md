@@ -2,7 +2,7 @@
 
 This demonstration shows the setup of BMFIA (Bayesian multi-fidelity inverse analysis) for the first
 example in the [accompanying paper on BMFIA](https://arxiv.org/abs/2505.24708):
->Nitzler, J., Temür, B. Z., Koutsourelakis, P. S., & Wall, W. A. (2025). Efficient Bayesian multi-fidelity inverse analysis for expensive and non-differentiable physics-based simulations in high stochastic dimensions. arXiv preprint arXiv:2505.24708.
+>Nitzler, J., Temür, B. Z., Koutsourelakis, P. S., & Wall, W. A. (2026). Efficient Bayesian multi-fidelity inverse analysis for expensive and non-differentiable physics-based simulations in high stochastic dimensions. Computer Methods in Applied Mechanics and Engineering, 448, 118442.
 
 The example is a 2D porous media flow problem, where the goal is to infer the log-permeability field of a porous medium
 given sparse and noisy measurements of the velocity field. We use our open-source library [QUEENS](https://github.com/queens-py/queens) to handle the simulation management and inference. The computational models of the porous media flow are efficiently implemented in [Deal.II](https://dealii.org/) and are freely available in [this GitHub repository](https://github.com/jnitzler/porous_media_flow_bmfia). 
